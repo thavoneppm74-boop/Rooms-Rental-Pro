@@ -43,7 +43,7 @@ service cloud.firestore {
       return isVerified()
         && 'email' in request.auth.token
         && request.auth.token.email is string
-        && request.auth.token.email.lower() == 'thaprovcoor@gmail.com';
+        && request.auth.token.email.lower() == 'phanine2013@gmail.com';
     }
     function userDocExists() {
       return exists(/databases/$(database)/documents/users/$(request.auth.uid));
@@ -73,7 +73,7 @@ service cloud.firestore {
     function isValidPermissionsMap(p) {
       return p is map && p.keys().hasOnly([
         'dashboard', 'rooms', 'tenants', 'contracts',
-        'bills', 'repairs', 'finance', 'notifications', 'settings'
+        'bills', 'repairs', 'finance', 'publicRooms', 'notifications', 'settings'
       ]);
     }
 
@@ -83,7 +83,7 @@ service cloud.firestore {
         && isValidId(d.uid)
         && nonEmptyStr(d.email, 200)
         && nonEmptyStr(d.displayName, 120)
-        && (!('photoUrl' in d) || str(d.photoUrl, 500))
+        && (!('photoUrl' in d) || str(d.photoUrl, 100000))
         && d.role in ['Owner', 'Manager', 'Staff', 'Technician', 'Accountant']
         && d.active is bool
         && isValidPermissionsMap(d.permissions)
@@ -93,9 +93,10 @@ service cloud.firestore {
 
     function isValidInvite(d) {
       return d.keys().hasAll(['email', 'displayName', 'role', 'active', 'permissions', 'createdByUid', 'createdAt', 'updatedAt'])
-        && d.keys().hasOnly(['email', 'displayName', 'role', 'active', 'permissions', 'createdByUid', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['email', 'displayName', 'photoUrl', 'role', 'active', 'permissions', 'createdByUid', 'createdAt', 'updatedAt'])
         && nonEmptyStr(d.email, 200)
         && nonEmptyStr(d.displayName, 120)
+        && (!('photoUrl' in d) || str(d.photoUrl, 100000))
         && d.role in ['Owner', 'Manager', 'Staff', 'Technician', 'Accountant']
         && d.active is bool
         && isValidPermissionsMap(d.permissions)
@@ -106,8 +107,8 @@ service cloud.firestore {
 
     function isValidSetting(d) {
       return d.keys().hasAll(['kind', 'updatedByUid', 'createdAt', 'updatedAt'])
-        && d.keys().hasOnly(['kind', 'rentRate', 'waterPrice', 'electricityPrice', 'garbageFee', 'text', 'lines', 'roomList', 'contractExpiryWarnDays', 'overdueWarnDays', 'repairWarnDays', 'hotelName', 'tagline', 'location', 'phones', 'email', 'checkInTime', 'checkOutTime', 'updatedByUid', 'createdAt', 'updatedAt'])
-        && d.kind in ['tariffs', 'rentalRules', 'roomConfig', 'alertConfig', 'hotelProfile']
+        && d.keys().hasOnly(['kind', 'rentRate', 'waterPrice', 'electricityPrice', 'garbageFee', 'text', 'lines', 'roomList', 'contractExpiryWarnDays', 'overdueWarnDays', 'repairWarnDays', 'systemName', 'logoImage', 'hotelName', 'tagline', 'location', 'phones', 'email', 'checkInTime', 'checkOutTime', 'heroImage', 'lobbyImage', 'features', 'tiers', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && d.kind in ['tariffs', 'rentalRules', 'roomConfig', 'alertConfig', 'hotelProfile', 'publicShowcase']
         && (!('rentRate' in d) || num(d.rentRate))
         && (!('waterPrice' in d) || num(d.waterPrice))
         && (!('electricityPrice' in d) || num(d.electricityPrice))
@@ -118,6 +119,8 @@ service cloud.firestore {
         && (!('contractExpiryWarnDays' in d) || num(d.contractExpiryWarnDays))
         && (!('overdueWarnDays' in d) || num(d.overdueWarnDays))
         && (!('repairWarnDays' in d) || num(d.repairWarnDays))
+        && (!('systemName' in d) || str(d.systemName, 120))
+        && (!('logoImage' in d) || str(d.logoImage, 200000))
         && (!('hotelName' in d) || str(d.hotelName, 150))
         && (!('tagline' in d) || str(d.tagline, 500))
         && (!('location' in d) || str(d.location, 300))
@@ -125,6 +128,10 @@ service cloud.firestore {
         && (!('email' in d) || str(d.email, 200))
         && (!('checkInTime' in d) || str(d.checkInTime, 40))
         && (!('checkOutTime' in d) || str(d.checkOutTime, 40))
+        && (!('heroImage' in d) || str(d.heroImage, 200000))
+        && (!('lobbyImage' in d) || str(d.lobbyImage, 200000))
+        && (!('features' in d) || (boundedList(d.features, 8) && (d.features.size() == 0 || d.features[0] is map)))
+        && (!('tiers' in d) || (boundedList(d.tiers, 30) && (d.tiers.size() == 0 || d.tiers[0] is map)))
         && isValidId(d.updatedByUid)
         && d.createdAt is timestamp
         && d.updatedAt is timestamp;
@@ -340,7 +347,9 @@ service cloud.firestore {
 
     function isValidPublicCatalog(d) {
       return d.keys().hasAll(['hotelName', 'totalRooms', 'vacantRooms', 'tiers', 'updatedByUid', 'createdAt', 'updatedAt'])
-        && d.keys().hasOnly(['hotelName', 'tagline', 'location', 'phones', 'email', 'checkInTime', 'checkOutTime', 'totalRooms', 'vacantRooms', 'tiers', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && d.keys().hasOnly(['systemName', 'logoImage', 'hotelName', 'tagline', 'location', 'phones', 'email', 'checkInTime', 'checkOutTime', 'heroImage', 'lobbyImage', 'features', 'totalRooms', 'vacantRooms', 'tiers', 'updatedByUid', 'createdAt', 'updatedAt'])
+        && (!('systemName' in d) || str(d.systemName, 120))
+        && (!('logoImage' in d) || str(d.logoImage, 200000))
         && nonEmptyStr(d.hotelName, 150)
         && (!('tagline' in d) || str(d.tagline, 500))
         && (!('location' in d) || str(d.location, 300))
@@ -348,9 +357,12 @@ service cloud.firestore {
         && (!('email' in d) || str(d.email, 200))
         && (!('checkInTime' in d) || str(d.checkInTime, 40))
         && (!('checkOutTime' in d) || str(d.checkOutTime, 40))
+        && (!('heroImage' in d) || str(d.heroImage, 200000))
+        && (!('lobbyImage' in d) || str(d.lobbyImage, 200000))
+        && (!('features' in d) || (boundedList(d.features, 8) && (d.features.size() == 0 || d.features[0] is map)))
         && num(d.totalRooms)
         && num(d.vacantRooms)
-        && boundedList(d.tiers, 20)
+        && boundedList(d.tiers, 30)
         && (d.tiers.size() == 0 || d.tiers[0] is map)
         && isValidId(d.updatedByUid)
         && d.createdAt is timestamp
@@ -509,11 +521,15 @@ service cloud.firestore {
     match /settings/{settingId} {
       allow get: if isValidId(settingId) && isActiveStaff();
       allow list: if isActiveStaff();
-      allow create: if isValidId(settingId) && hasPerm('settings', 'edit') && isValidSetting(incoming())
+      allow create: if isValidId(settingId)
+        && (hasPerm('settings', 'edit') || (settingId == 'publicShowcase' && hasPerm('publicRooms', 'edit')))
+        && isValidSetting(incoming())
         && incoming().updatedByUid == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
-      allow update: if isValidId(settingId) && hasPerm('settings', 'edit') && isValidSetting(incoming())
+      allow update: if isValidId(settingId)
+        && (hasPerm('settings', 'edit') || (settingId == 'publicShowcase' && hasPerm('publicRooms', 'edit')))
+        && isValidSetting(incoming())
         && incoming().kind == existing().kind
         && incoming().createdAt == existing().createdAt
         && incoming().updatedByUid == request.auth.uid
@@ -711,13 +727,13 @@ service cloud.firestore {
     match /publicCatalog/{catalogId} {
       allow get: if isValidId(catalogId);
       allow create: if isValidId(catalogId)
-        && (hasPerm('rooms', 'edit') || hasPerm('settings', 'edit'))
+        && (hasPerm('rooms', 'edit') || hasPerm('settings', 'edit') || hasPerm('publicRooms', 'edit'))
         && isValidPublicCatalog(incoming())
         && incoming().updatedByUid == request.auth.uid
         && incoming().createdAt == request.time
         && incoming().updatedAt == request.time;
       allow update: if isValidId(catalogId)
-        && (hasPerm('rooms', 'edit') || hasPerm('settings', 'edit'))
+        && (hasPerm('rooms', 'edit') || hasPerm('settings', 'edit') || hasPerm('publicRooms', 'edit'))
         && isValidPublicCatalog(incoming())
         && incoming().createdAt == existing().createdAt
         && incoming().updatedByUid == request.auth.uid

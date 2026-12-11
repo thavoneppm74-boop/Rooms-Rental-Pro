@@ -23,7 +23,7 @@ export const DIRTY_DOZEN_PAYLOADS: SecurityTestCase[] = [
     name: 'Unverified Email Spoof',
     operation: 'create',
     path: 'rooms/room_01',
-    auth: { uid: 'u1', email: 'thaprovcoor@gmail.com', emailVerified: false },
+    auth: { uid: 'u1', email: 'phanine2013@gmail.com', emailVerified: false },
     payload: { room: '01', roomType: 'Standard', deleted: false, createdByUid: 'u1' },
     expected: 'PERMISSION_DENIED',
   },
@@ -112,7 +112,7 @@ export const DIRTY_DOZEN_PAYLOADS: SecurityTestCase[] = [
     name: 'Audit Log Tampering',
     operation: 'delete',
     path: 'auditLogs/log_1',
-    auth: { uid: 'owner_1', email: 'thaprovcoor@gmail.com', emailVerified: true },
+    auth: { uid: 'owner_1', email: 'phanine2013@gmail.com', emailVerified: true },
     expected: 'PERMISSION_DENIED',
   },
   {

@@ -12,12 +12,12 @@ export default defineConfig(() => {
       tailwindcss(),
       VitePWA({
         registerType: 'autoUpdate',
-        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg'],
+        includeAssets: ['favicon.ico', 'apple-touch-icon.png', 'icon.svg', 'app-logo.png'],
         manifest: {
           id: '/',
-          name: 'Thavone Grand Hotel | Rooms Rental',
-          short_name: 'Thavone',
-          description: 'ລະບົບບໍລິຫານຈັດການຫ້ອງເຊົ່າ ແລະ ໜ້າຈອງຫ້ອງພັກອອນລາຍ ໂຮງແຮມ ຖາວອນ ແກລນ.',
+          name: 'Rooms Rental Manage',
+          short_name: 'Rooms Rental Manage',
+          description: 'Rooms Rental Manage - ລະບົບບໍລິຫານຈັດການຫ້ອງເຊົ່າ ແລະ ໜ້າຈອງຫ້ອງອອນລາຍ.',
           theme_color: '#0f766e',
           background_color: '#f8fafc',
           display: 'standalone',

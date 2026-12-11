@@ -34,7 +34,7 @@
     ]
   },
   "firestore": {
-    "database": "ai-studio-3b61c47c-7f41-4599-8532-a56c4e7df6a8",
+    "database": "ai-studio-roomsrentalpro-71ba38d9-a849-48e7-a05a-11e6c4f77830",
     "rules": "firestore.rules"
   }
 }

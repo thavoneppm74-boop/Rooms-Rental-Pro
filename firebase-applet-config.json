@@ -1,12 +1,12 @@
 {
-  "projectId": "reverberant-footing-lbpf3",
-  "appId": "1:510588919230:web:87e770f84b9c6d248aedef",
-  "apiKey": "AIzaSyAEgEKWZagqbkJ3lGp2RkvK8N0cYQjoC58",
-  "authDomain": "reverberant-footing-lbpf3.firebaseapp.com",
-  "firestoreDatabaseId": "ai-studio-3b61c47c-7f41-4599-8532-a56c4e7df6a8",
-  "storageBucket": "reverberant-footing-lbpf3.firebasestorage.app",
-  "messagingSenderId": "510588919230",
+  "projectId": "rooms-rental-pro-manage",
+  "appId": "1:585046905528:web:71587f9727ebc4da131a4d",
+  "apiKey": "AIzaSyD67J3xEeYUs6IpH3t0IhFqJur-CluvXeE",
+  "authDomain": "rooms-rental-pro-manage.firebaseapp.com",
+  "firestoreDatabaseId": "ai-studio-roomsrentalpro-71ba38d9-a849-48e7-a05a-11e6c4f77830",
+  "storageBucket": "rooms-rental-pro-manage.firebasestorage.app",
+  "messagingSenderId": "585046905528",
   "measurementId": "",
-  "oAuthClientId": "510588919230-8dn4o0kj8jbhaep3vlv3v57dh912p3l5.apps.googleusercontent.com",
+  "oAuthClientId": "585046905528-i9vkd7sp4nv9jjbvcu1c9707jbbsi9i7.apps.googleusercontent.com",
   "recaptchaSiteKey": ""
 }
