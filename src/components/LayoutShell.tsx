@@ -35,7 +35,6 @@ import {
   resolveStartingMetersForBill,
   toNum,
 } from '../utils/rentalMath';
-import { PWAInstallButton } from './PWAInstallButton';
 import { QRCodeModal } from './QRCodeModal';
 
 const NAV_ITEMS: { key: ModuleKey; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
@@ -449,7 +448,6 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
               </p>
             </div>
           </div>
-          <PWAInstallButton variant="sidebar" />
           <button
             type="button"
             onClick={() => setAppSurface('public')}
@@ -529,7 +527,6 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
               })}
             </nav>
             <div className="p-4 border-t border-slate-200 space-y-2">
-              <PWAInstallButton variant="sidebar" />
               <button
                 type="button"
                 onClick={() => {
@@ -585,8 +582,6 @@ export function LayoutShell({ children }: { children: React.ReactNode }) {
               <QrCode className="w-4 h-4 text-teal-700" />
               <span className="hidden xl:inline">QR Code</span>
             </button>
-
-            <PWAInstallButton variant="compact" className="hidden sm:inline-flex" />
 
             {hasPerm('notifications', 'view') && (
               <div className="relative">

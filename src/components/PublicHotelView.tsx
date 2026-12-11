@@ -28,7 +28,6 @@ import {
 import { useRental } from '../context/RentalContext';
 import type { PublicRoomTierSummary } from '../types/rental';
 import { DraggableModal } from './DraggableModal';
-import { PWAInstallButton } from './PWAInstallButton';
 import { QRCodeModal } from './QRCodeModal';
 import {
   deriveHotelContactLinks,
@@ -349,7 +348,6 @@ export function PublicHotelView() {
               <QrCode className="w-3.5 h-3.5 text-teal-700" />
               <span className="hidden sm:inline">QR Code</span>
             </button>
-            <PWAInstallButton variant="header" />
             <button
               type="button"
               onClick={openManagementPortal}

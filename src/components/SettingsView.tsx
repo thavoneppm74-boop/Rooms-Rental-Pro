@@ -35,6 +35,7 @@ import type {
 import { compressImageToDataUrl, emailToInviteId } from '../utils/rentalMath';
 import { DraggableModal } from './DraggableModal';
 import { FormattedNumberInput } from './FormattedNumberInput';
+import { PWAInstallButton } from './PWAInstallButton';
 
 export function SettingsView() {
   const {
@@ -458,7 +459,7 @@ export function SettingsView() {
               tab === 'data' ? 'bg-slate-900 text-white' : 'text-slate-600'
             }`}
           >
-            ສຳຮອງ / ນຳເຂົ້າ JSON
+            ສຳຮອງຂໍ້ມູນ &amp; ຕິດຕັ້ງແອັບ
           </button>
           {isOwner && (
             <button
@@ -1055,7 +1056,7 @@ export function SettingsView() {
       {/* TAB 3: Backup & Legacy Import */}
       {tab === 'data' && (
         <div className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-5">
             <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
               <div>
                 <h3 className="text-sm font-bold text-slate-900">ສຳຮອງຂໍ້ມູນເປັນ JSON</h3>
@@ -1104,6 +1105,18 @@ export function SettingsView() {
                 <Database className="w-4 h-4" />
                 ໂຫຼດຂໍ້ມູນຕົວຢ່າງ
               </button>
+            </div>
+
+            <div className="bg-white border border-slate-200 rounded-xl p-5 flex flex-col justify-between">
+              <div>
+                <h3 className="text-sm font-bold text-slate-900">ຕິດຕັ້ງລົງຄອມ / ມືຖື</h3>
+                <p className="text-xs text-slate-500 mt-1">
+                  ຕິດຕັ້ງແອັບລົງໜ້າຈໍ Windows, Mac, Android ຫຼື iPhone ເພື່ອເປີດໃຊ້ງານທັນທີ
+                </p>
+              </div>
+              <div className="mt-4">
+                <PWAInstallButton variant="sidebar" showWhenInstalled />
+              </div>
             </div>
           </div>
 

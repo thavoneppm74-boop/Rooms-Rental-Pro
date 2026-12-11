@@ -440,6 +440,17 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
     tiers: DEFAULT_PUBLIC_SHOWCASE_TIERS,
   });
   const [loadedSettingIds, setLoadedSettingIds] = useState<string[]>([]);
+  const [catalogDepsReady, setCatalogDepsReady] = useState({
+    publicCatalog: false,
+    settings: false,
+    rooms: false,
+    contracts: false,
+  });
+  const publicCatalogExistsRef = useRef(false);
+  const publicCatalogFingerprintRef = useRef('');
+  const lastAttemptedCatalogFingerprintRef = useRef('');
+  const quotaExhaustedRef = useRef(false);
+  const quotaToastShownRef = useRef(false);
 
   const [toasts, setToasts] = useState<ToastItem[]>([]);
   const [pendingConfirm, setPendingConfirm] = useState<(ConfirmOptions & { resolve: (v: boolean) => void }) | null>(null);
@@ -452,6 +463,28 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
       setToasts((prev) => prev.filter((t) => t.id !== id));
     }, 4200);
   }, []);
+
+  const isQuotaExhaustedError = useCallback((err: unknown): boolean => {
+    const code = String((err as { code?: string } | null)?.code || '').toLowerCase();
+    const msg = (err instanceof Error ? err.message : String(err || '')).toLowerCase();
+    return (
+      code === 'resource-exhausted' ||
+      msg.includes('resource-exhausted') ||
+      msg.includes('quota exceeded') ||
+      msg.includes('free daily write units')
+    );
+  }, []);
+
+  const markQuotaExhausted = useCallback(() => {
+    quotaExhaustedRef.current = true;
+    if (!quotaToastShownRef.current) {
+      quotaToastShownRef.current = true;
+      toast(
+        'ໂຄວຕ້າການບັນທຶກຂໍ້ມູນປະຈຳວັນ (Firestore Free Tier) ເຕັມແລ້ວ — ຈະຣີເຊັດໃໝ່ໃນມື້ອື່ນ ຫຼື ອັບເກຣດແພັກເກັດໃນ Firebase Console',
+        'error',
+      );
+    }
+  }, [toast]);
 
   const confirmDialog = useCallback((opts: ConfirmOptions) => {
     return new Promise<boolean>((resolve) => {
@@ -519,9 +552,44 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
     const unsubCatalog = onSnapshot(
       doc(db, 'publicCatalog', PUBLIC_CATALOG_DOC_ID),
       (snap) => {
+        publicCatalogExistsRef.current = snap.exists();
         if (snap.exists()) {
           const cat = { id: snap.id, ...snap.data() } as PublicHotelCatalog;
           setPublicCatalog(cat);
+          const catFeatures =
+            Array.isArray(cat.features) && cat.features.length > 0
+              ? cat.features
+              : DEFAULT_PUBLIC_FEATURES;
+          const catTiers = Array.isArray(cat.tiers) ? cat.tiers : [];
+          publicCatalogFingerprintRef.current = JSON.stringify({
+            systemName: (cat.systemName || THAVONE_HOTEL_INFO.managementBrand).trim(),
+            logoImage: resolveAssetUrl(cat.logoImage, THAVONE_HOTEL_INFO.logoImage),
+            hotelName: (cat.hotelName || '').trim(),
+            tagline: String(cat.tagline || '').trim(),
+            location: String(cat.location || '').trim(),
+            phones: String(cat.phones || '').trim(),
+            email: String(cat.email || '').trim(),
+            checkInTime: String(cat.checkInTime || '').trim(),
+            checkOutTime: String(cat.checkOutTime || '').trim(),
+            heroImage: resolveAssetUrl(cat.heroImage, THAVONE_HOTEL_INFO.heroImage),
+            lobbyImage: resolveAssetUrl(cat.lobbyImage, THAVONE_HOTEL_INFO.lobbyImage),
+            features: catFeatures.map((f) => [f.num, f.iconKey, f.title, f.desc]),
+            totalRooms: toNum(cat.totalRooms),
+            vacantRooms: toNum(cat.vacantRooms),
+            tiers: catTiers.map((t) => [
+              t.key,
+              t.title,
+              t.subtitle,
+              toNum(t.total),
+              toNum(t.vacant),
+              toNum(t.pricePerMonth),
+              toNum(t.pricePerNight),
+              t.beds,
+              t.sizeLabel,
+              Array.isArray(t.amenities) ? t.amenities : [],
+              resolveAssetUrl(t.imageUrl, DEFAULT_PUBLIC_SHOWCASE_TIERS[0].imageUrl),
+            ]),
+          });
           writeCachedBrand({
             systemName: cat.systemName || THAVONE_HOTEL_INFO.managementBrand,
             logoImage: cat.logoImage || THAVONE_HOTEL_INFO.logoImage,
@@ -533,7 +601,10 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
             checkInTime: cat.checkInTime,
             checkOutTime: cat.checkOutTime,
           });
+        } else {
+          publicCatalogFingerprintRef.current = '';
         }
+        setCatalogDepsReady((prev) => (prev.publicCatalog ? prev : { ...prev, publicCatalog: true }));
       },
       () => {
         // Fallback to static hotel defaults silently if not yet initialized
@@ -725,6 +796,7 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
         collection(db, 'settings'),
         (snap) => {
           setLoadedSettingIds(snap.docs.map((d) => d.id));
+          setCatalogDepsReady((prev) => (prev.settings ? prev : { ...prev, settings: true }));
           snap.forEach((d) => {
             const data = d.data() as Record<string, unknown>;
             if (d.id === 'tariffs' || data.kind === 'tariffs') {
@@ -832,6 +904,7 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
             const list = snap.docs.map((d) => ({ ...d.data(), id: d.id }) as RoomRecord);
             list.sort((a, b) => a.room.localeCompare(b.room, undefined, { numeric: true }));
             setRooms(list);
+            setCatalogDepsReady((prev) => (prev.rooms ? prev : { ...prev, rooms: true }));
           },
           (err) => handleFirestoreError(err, OperationType.LIST, 'rooms'),
         ),
@@ -843,6 +916,8 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
           (err) => handleFirestoreError(err, OperationType.LIST, 'equipment'),
         ),
       );
+    } else {
+      setCatalogDepsReady((prev) => (prev.rooms ? prev : { ...prev, rooms: true }));
     }
 
     if (hasPerm('tenants', 'view')) {
@@ -859,7 +934,10 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
       unsubs.push(
         onSnapshot(
           collection(db, 'contracts'),
-          (snap) => setContracts(snap.docs.map((d) => ({ ...d.data(), id: d.id }) as ContractRecord)),
+          (snap) => {
+            setContracts(snap.docs.map((d) => ({ ...d.data(), id: d.id }) as ContractRecord));
+            setCatalogDepsReady((prev) => (prev.contracts ? prev : { ...prev, contracts: true }));
+          },
           (err) => handleFirestoreError(err, OperationType.LIST, 'contracts'),
         ),
       );
@@ -874,6 +952,8 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
           (err) => handleFirestoreError(err, OperationType.LIST, 'bookings'),
         ),
       );
+    } else {
+      setCatalogDepsReady((prev) => (prev.contracts ? prev : { ...prev, contracts: true }));
     }
 
     if (hasPerm('bills', 'view')) {
@@ -945,9 +1025,13 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
     };
   }, [accessStatus, currentUser, hasPerm, isOwner]);
 
-  // Publish anonymized room tier availability & showcase profile (no PII) when staff loads/updates rooms, contracts, showcase, or settings
+  // Publish anonymized room tier availability & showcase profile (no PII) only after all initial collections load, without re-triggering on publicCatalog snapshots
   useEffect(() => {
     if (accessStatus !== 'ready' || !firebaseUser || !currentUser) return;
+    if (quotaExhaustedRef.current) return;
+    if (!catalogDepsReady.publicCatalog || !catalogDepsReady.settings || !catalogDepsReady.rooms || !catalogDepsReady.contracts) {
+      return;
+    }
     if (!hasPerm('rooms', 'edit') && !hasPerm('settings', 'edit') && !hasPerm('publicRooms', 'edit')) return;
     const activeR = rooms.filter((r) => !r.deleted);
     const showcaseList =
@@ -991,7 +1075,7 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
         pricePerMonth: minMonthly,
         beds: spec.beds,
         sizeLabel: spec.sizeLabel,
-        amenities: spec.amenities,
+        amenities: Array.isArray(spec.amenities) ? spec.amenities : [],
         imageUrl: resolveAssetUrl(spec.imageUrl, DEFAULT_PUBLIC_SHOWCASE_TIERS[0].imageUrl),
         matchTokens: spec.matchTokens,
       };
@@ -1017,7 +1101,7 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
 
     const fingerprint = JSON.stringify({
       systemName: nextSystemName,
-      logoImage: nextLogoImage.slice(0, 120) + ':' + nextLogoImage.length,
+      logoImage: nextLogoImage,
       hotelName: nextHotelName,
       tagline: nextTagline,
       location: nextLocation,
@@ -1025,38 +1109,44 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
       email: nextEmail,
       checkInTime: nextCheckIn,
       checkOutTime: nextCheckOut,
-      heroImage: nextHeroImage.slice(0, 120) + ':' + nextHeroImage.length,
-      lobbyImage: nextLobbyImage.slice(0, 120) + ':' + nextLobbyImage.length,
-      features: nextFeatures,
+      heroImage: nextHeroImage,
+      lobbyImage: nextLobbyImage,
+      features: nextFeatures.map((f) => [f.num, f.iconKey, f.title, f.desc]),
       totalRooms,
       vacantRooms,
-      tiers: tiers.map((t) => [t.key, t.title, t.subtitle, t.total, t.vacant, t.pricePerMonth, t.beds, t.sizeLabel, t.amenities, t.imageUrl.length]),
+      tiers: tiers.map((t) => [
+        t.key,
+        t.title,
+        t.subtitle,
+        t.total,
+        t.vacant,
+        t.pricePerMonth,
+        t.pricePerNight,
+        t.beds,
+        t.sizeLabel,
+        t.amenities,
+        t.imageUrl,
+      ]),
     });
-    const existingFingerprint = publicCatalog
-      ? JSON.stringify({
-          systemName: publicCatalog.systemName || THAVONE_HOTEL_INFO.managementBrand,
-          logoImage: (publicCatalog.logoImage || THAVONE_HOTEL_INFO.logoImage).slice(0, 120) + ':' + (publicCatalog.logoImage || THAVONE_HOTEL_INFO.logoImage).length,
-          hotelName: publicCatalog.hotelName || '',
-          tagline: publicCatalog.tagline || '',
-          location: publicCatalog.location || '',
-          phones: publicCatalog.phones || '',
-          email: publicCatalog.email || '',
-          checkInTime: publicCatalog.checkInTime || '',
-          checkOutTime: publicCatalog.checkOutTime || '',
-          heroImage: (publicCatalog.heroImage || '').slice(0, 120) + ':' + (publicCatalog.heroImage || '').length,
-          lobbyImage: (publicCatalog.lobbyImage || '').slice(0, 120) + ':' + (publicCatalog.lobbyImage || '').length,
-          features: publicCatalog.features || DEFAULT_PUBLIC_FEATURES,
-          totalRooms: publicCatalog.totalRooms,
-          vacantRooms: publicCatalog.vacantRooms,
-          tiers: (publicCatalog.tiers || []).map((t) => [t.key, t.title, t.subtitle, t.total, t.vacant, t.pricePerMonth, t.beds, t.sizeLabel, t.amenities, (t.imageUrl || '').length]),
-        })
-      : '';
-    if (fingerprint === existingFingerprint) return;
+
+    if (
+      fingerprint === publicCatalogFingerprintRef.current ||
+      fingerprint === lastAttemptedCatalogFingerprintRef.current
+    ) {
+      return;
+    }
 
     const timer = setTimeout(async () => {
+      if (quotaExhaustedRef.current) return;
+      if (
+        fingerprint === publicCatalogFingerprintRef.current ||
+        fingerprint === lastAttemptedCatalogFingerprintRef.current
+      ) {
+        return;
+      }
+      lastAttemptedCatalogFingerprintRef.current = fingerprint;
       try {
         const ref = doc(db, 'publicCatalog', PUBLIC_CATALOG_DOC_ID);
-        const snap = await getDocFromServer(ref).catch(() => null);
         const payload = {
           systemName: nextSystemName,
           logoImage: nextLogoImage.slice(0, 195000),
@@ -1075,18 +1165,22 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
           tiers,
           updatedByUid: firebaseUser.uid,
         };
-        if (snap && snap.exists()) {
+        if (publicCatalogExistsRef.current) {
           await updateDoc(ref, { ...payload, updatedAt: serverTimestamp() });
         } else {
           await setDoc(ref, { ...payload, createdAt: serverTimestamp(), updatedAt: serverTimestamp() });
+          publicCatalogExistsRef.current = true;
         }
-      } catch {
-        // Non-fatal background public catalog sync
+        publicCatalogFingerprintRef.current = fingerprint;
+      } catch (err) {
+        if (isQuotaExhaustedError(err)) {
+          markQuotaExhausted();
+        }
       }
-    }, 650);
+    }, 1200);
 
     return () => clearTimeout(timer);
-  }, [accessStatus, firebaseUser, currentUser, rooms, contracts, tariffs.rentRate, hotelProfile, publicShowcase, publicCatalog, hasPerm]);
+  }, [accessStatus, firebaseUser, currentUser, catalogDepsReady, rooms, contracts, tariffs.rentRate, hotelProfile, publicShowcase, hasPerm, isQuotaExhaustedError, markQuotaExhausted]);
 
   const signInWithGoogle = useCallback(async () => {
     setAuthError('');
@@ -1103,7 +1197,7 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
 
   const logAudit = useCallback(
     async (module: string, action: string, targetId: string, summary: string) => {
-      if (!firebaseUser || !currentUser) return;
+      if (!firebaseUser || !currentUser || quotaExhaustedRef.current) return;
       const logId = makeSafeId('log');
       try {
         await setDoc(doc(db, 'auditLogs', logId), {
@@ -1117,10 +1211,14 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
           createdAt: serverTimestamp(),
         });
       } catch (err) {
+        if (isQuotaExhaustedError(err)) {
+          markQuotaExhausted();
+          return;
+        }
         console.warn('Audit log write skipped:', err);
       }
     },
-    [firebaseUser, currentUser],
+    [firebaseUser, currentUser, isQuotaExhaustedError, markQuotaExhausted],
   );
 
   const sanitizeFirestorePayload = useCallback((val: unknown): unknown => {
@@ -1431,6 +1529,10 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
           await logAudit(auditSummary.module, auditSummary.action, id, auditSummary.summary);
         }
       } catch (err) {
+        if (isQuotaExhaustedError(err)) {
+          markQuotaExhausted();
+          handleFirestoreError(err, isNew ? OperationType.CREATE : OperationType.UPDATE, `${colName}/${id}`);
+        }
         let recovered = false;
         let finalError: unknown = err;
         let diagnosticTag = '';
@@ -1676,7 +1778,7 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [firebaseUser, currentUser, isOwner, logAudit, sanitizeFirestorePayload],
+    [firebaseUser, currentUser, isOwner, logAudit, sanitizeFirestorePayload, isQuotaExhaustedError, markQuotaExhausted],
   );
 
   const patchDoc = useCallback(
@@ -1698,6 +1800,10 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
           await logAudit(auditSummary.module, auditSummary.action, id, auditSummary.summary);
         }
       } catch (err) {
+        if (isQuotaExhaustedError(err)) {
+          markQuotaExhausted();
+          handleFirestoreError(err, OperationType.UPDATE, `${colName}/${id}`);
+        }
         let recovered = false;
         let recoveryDiag = '';
         if (isOwner) {
@@ -1886,7 +1992,7 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
         }
       }
     },
-    [firebaseUser, isOwner, logAudit, sanitizeFirestorePayload],
+    [firebaseUser, isOwner, logAudit, sanitizeFirestorePayload, isQuotaExhaustedError, markQuotaExhausted],
   );
 
   const softDeleteDoc = useCallback(
@@ -1905,10 +2011,11 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
           await logAudit(auditSummary.module, auditSummary.action, id, auditSummary.summary);
         }
       } catch (err) {
+        if (isQuotaExhaustedError(err)) markQuotaExhausted();
         handleFirestoreError(err, OperationType.UPDATE, `${colName}/${id}`);
       }
     },
-    [firebaseUser, logAudit],
+    [firebaseUser, logAudit, isQuotaExhaustedError, markQuotaExhausted],
   );
 
   const hardDeleteDoc = useCallback(
@@ -1917,10 +2024,11 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
       try {
         await deleteDoc(doc(db, colName, id));
       } catch (err) {
+        if (isQuotaExhaustedError(err)) markQuotaExhausted();
         handleFirestoreError(err, OperationType.DELETE, `${colName}/${id}`);
       }
     },
-    [firebaseUser],
+    [firebaseUser, isQuotaExhaustedError, markQuotaExhausted],
   );
 
   const systemAlerts = useMemo(
@@ -2144,6 +2252,10 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
         try {
           await writeChunk(ops);
         } catch (err) {
+          if (isQuotaExhaustedError(err)) {
+            markQuotaExhausted();
+            handleFirestoreError(err, OperationType.WRITE, `${ops[0].col}/${ops[0].id}`);
+          }
           if (ops.length === 1) {
             const single = ops[0];
             const rawSingleClean = stripDeep(single.data) as Record<string, unknown>;
@@ -2242,7 +2354,7 @@ export function RentalProvider({ children }: { children: React.ReactNode }) {
       if (p1.length > 0) await commitPhase(p1);
       if (p2.length > 0) await commitPhase(p2);
     },
-    [firebaseUser, isOwner],
+    [firebaseUser, isOwner, isQuotaExhaustedError, markQuotaExhausted],
   );
 
   const seedSampleData = useCallback(async () => {

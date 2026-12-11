@@ -5,26 +5,37 @@ import { useOnlineStatus, usePWAInstall } from '../hooks/usePWAInstall';
 interface PWAInstallButtonProps {
   variant?: 'header' | 'sidebar' | 'compact';
   className?: string;
+  showWhenInstalled?: boolean;
 }
 
-const SHARED_APP_URL = 'https://ais-pre-6gunhgagf5ijlqhpilgepe-249391339371.asia-east1.run.app';
+const FIREBASE_HOSTING_URL = 'https://rooms-rental-pro-manage.web.app';
 
 export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({
   variant = 'header',
   className = '',
+  showWhenInstalled = false,
 }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
   const [showDesktopGuide, setShowDesktopGuide] = useState(false);
 
   const standaloneUrl = useMemo(() => {
-    if (typeof window === 'undefined') return SHARED_APP_URL;
-    if (window.location.hostname.startsWith('ais-dev-')) return SHARED_APP_URL;
+    if (typeof window === 'undefined') return FIREBASE_HOSTING_URL;
     return window.location.origin;
   }, []);
 
   if (isInstalled) {
-    return null;
+    if (!showWhenInstalled) return null;
+    return (
+      <div
+        className={`inline-flex items-center justify-center gap-1.5 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-semibold text-emerald-800 ${
+          variant === 'sidebar' ? 'w-full' : ''
+        } ${className}`}
+      >
+        <Laptop className="w-3.5 h-3.5 shrink-0" />
+        <span>ຕິດຕັ້ງເປັນແອັບແລ້ວ</span>
+      </div>
+    );
   }
 
   if (isInstallable) {

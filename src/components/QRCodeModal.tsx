@@ -24,7 +24,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({ open, onClose, default
   }, []);
 
   const defaultBaseUrl = useMemo(() => {
-    if (currentOrigin.includes('ais-dev-')) return SHARED_APP_URL;
+    if (currentOrigin.includes('ais-dev-')) return FIREBASE_HOSTING_URL;
     return currentOrigin;
   }, [currentOrigin]);
 
@@ -109,17 +109,6 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({ open, onClose, default
             <div className="flex flex-wrap items-center gap-1.5">
               <button
                 type="button"
-                onClick={() => setBaseUrl(SHARED_APP_URL)}
-                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
-                  normalizedBaseUrl === SHARED_APP_URL
-                    ? 'bg-teal-700 text-white'
-                    : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
-                }`}
-              >
-                Shared App (ພ້ອມໃຊ້)
-              </button>
-              <button
-                type="button"
                 onClick={() => setBaseUrl(FIREBASE_HOSTING_URL)}
                 className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
                   normalizedBaseUrl === FIREBASE_HOSTING_URL
@@ -128,6 +117,17 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({ open, onClose, default
                 }`}
               >
                 Firebase Hosting
+              </button>
+              <button
+                type="button"
+                onClick={() => setBaseUrl(SHARED_APP_URL)}
+                className={`px-2.5 py-1 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer ${
+                  normalizedBaseUrl === SHARED_APP_URL
+                    ? 'bg-teal-700 text-white'
+                    : 'bg-white border border-slate-300 text-slate-700 hover:bg-slate-100'
+                }`}
+              >
+                Shared App (AI Studio)
               </button>
               {currentOrigin !== SHARED_APP_URL && currentOrigin !== FIREBASE_HOSTING_URL && (
                 <button
@@ -155,7 +155,7 @@ export const QRCodeModal: React.FC<QRCodeModalProps> = ({ open, onClose, default
             <p className="flex items-start gap-1.5 text-[11px] text-amber-700 bg-amber-50 border border-amber-200 rounded-lg px-2.5 py-1.5">
               <AlertCircle className="w-3.5 h-3.5 shrink-0 mt-0.5" />
               <span>
-                ລິ້ງ <span className="font-mono-num">ais-dev-...</span> ໃຊ້ໄດ້ສະເພາະໜ້າພັດທະນາ — ແນະນຳໃຫ້ກົດເລືອກ <strong>Shared App (ພ້ອມໃຊ້)</strong> ຫຼື <strong>Firebase Hosting</strong> ເພື່ອໃຫ້ມືຖືລູກຄ້າສະແກນໄດ້ທັນທີ.
+                ລິ້ງ <span className="font-mono-num">ais-dev-...</span> ໃຊ້ໄດ້ສະເພາະໜ້າພັດທະນາ — ໃຫ້ເລືອກ <strong>Firebase Hosting</strong> (ຫຼັງ Deploy ຜ່ານໄຟລ໌ຕິດຕັ້ງ) ຫຼື <strong>Shared App</strong> (ຫຼັງກົດ Share ໃນ AI Studio).
               </span>
             </p>
           )}

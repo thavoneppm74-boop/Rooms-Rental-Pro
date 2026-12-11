@@ -1,7 +1,6 @@
 import { ArrowLeft, LogOut, ShieldAlert, ShieldCheck } from 'lucide-react';
 import { resolveAssetUrl } from '../constants/laos';
 import { useRental } from '../context/RentalContext';
-import { PWAInstallButton } from './PWAInstallButton';
 
 export function AuthGate() {
   const { accessStatus, firebaseUser, authError, signInWithGoogle, logout, setAppSurface, hotelProfile, publicCatalog } =
@@ -136,10 +135,6 @@ export function AuthGate() {
           <ArrowLeft className="w-3.5 h-3.5" />
           ໄປເບິ່ງແວບໄຊທ໌ຫ້ອງແຖວ
         </button>
-
-        <div className="mt-3 flex justify-center">
-          <PWAInstallButton variant="compact" />
-        </div>
       </div>
     </div>
   );
